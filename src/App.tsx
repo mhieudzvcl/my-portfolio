@@ -1,844 +1,961 @@
-import { motion, useScroll, useSpring } from "framer-motion";
-import type { LucideIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  ArrowUpRight,
+  Check,
+  Command,
+  Copy,
+  FileText,
+  Github,
+  Linkedin,
+  Lock,
+  Mail,
+  MapPin,
+  Moon,
+  Phone,
+  Sun,
+} from "lucide-react";
 import avatarHieu from "./assets/avthieu.jpg";
 import {
-  Mail,
-  Phone,
-  MapPin,
-  Calendar,
-  Award,
-  GraduationCap,
-  Server,
-  Network,
-  Cloud,
-  Code2,
-  Wrench,
-  Github,
-  ChevronDown,
-  Sparkles,
-  Cpu,
-  Shield,
-  Rocket,
-  BookOpen,
-  User,
-  Briefcase,
-  Languages,
-  ArrowUpRight,
-  Download,
-  CircleDot,
-} from "lucide-react";
+  CERTIFICATIONS,
+  EXPERIENCES,
+  KEY_METRICS,
+  NAV_SECTIONS,
+  PROFILE,
+  PROJECTS,
+  SKILL_DOMAINS,
+  type Lang,
+  type ProjectItem,
+} from "./data/portfolio";
+import { ProjectDrawer } from "./components/ProjectDrawer";
+import { ResumeModal } from "./components/ResumeModal";
+import { CommandPalette } from "./components/CommandPalette";
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 28 },
-  visible: { opacity: 1, y: 0 },
-};
+type ProjectFilter = "all" | "cloud" | "ai" | "network";
 
-const skillGroups = [
-  {
-    title: "Hệ điều hành & Hệ thống",
-    icon: Server,
-    items: [
-      "Linux (Ubuntu/CentOS): file system, permission, process, service (systemctl)",
-      "SSH: key-based authentication, SSH config, remote server management",
-      "Quản lý user/group, phân quyền, log cơ bản",
-      "System administration & troubleshooting cơ bản",
-    ],
-  },
-  {
-    title: "Mạng máy tính",
-    icon: Network,
-    items: [
-      "TCP/IP, UDP, HTTP/HTTPS, DNS, mô hình OSI & TCP/IP",
-      "LAN/WAN, subnetting, NAT, routing (kiến thức nền)",
-      "Firewall cơ bản với iptables/ufw",
-      "Client-server, socket, load traffic cơ bản",
-      "Công cụ mạng: ping, traceroute, netstat, ss",
-    ],
-  },
-  {
-    title: "Cloud & Ảo hóa",
-    icon: Cloud,
-    items: [
-      "AWS cơ bản: EC2, S3, IAM, VPC",
-      "Hiểu khái niệm VM, security group, key pair",
-      "Tư duy hạ tầng Cloud (IaaS)",
-    ],
-  },
-  {
-    title: "Công cụ & DevOps cơ bản",
-    icon: Wrench,
-    items: [
-      "Git/GitHub: clone, branch, commit, pull request",
-      "Docker: image, container, volume (mức cơ bản)",
-      "Hiểu khái niệm CI/CD, containerization",
-    ],
-  },
-  {
-    title: "Ngôn ngữ lập trình & Script",
-    icon: Code2,
-    items: [
-      "C/C++, Java, C# (cơ bản)",
-      "JavaScript & Python (cơ bản, phục vụ automation/script)",
-      "Có khả năng đọc hiểu và chỉnh sửa code",
-    ],
-  },
-  {
-    title: "Kỹ năng khác",
-    icon: Languages,
-    items: [
-      "Đọc hiểu tài liệu kỹ thuật tiếng Anh tốt",
-      "Giao tiếp tiếng Anh ở mức tốt",
-      "Tư duy logic, chủ động học hỏi và tìm hiểu công nghệ mới",
-      "Sẵn sàng học hỏi, tiếp thu công việc mới và làm việc full-time trong thời gian thực tập",
-    ],
-  },
-];
+function useHoChiMinhClock() {
+  const [timeStr, setTimeStr] = useState("");
 
-const certificates = [
-  { year: "2025", title: "TOEIC LR", score: "890/990" },
-  {
-    year: "2025",
-    title: "AWS Educate - Cloud Fundamentals",
-    score: "EC2, S3, IAM, VPC (basic)",
-  },
-  { year: "2026", title: "TOEIC SW", score: "340/400" },
-];
+  useEffect(() => {
+    const update = () => {
+      const now = new Date();
+      const formatted = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      }).format(now);
+      setTimeStr(formatted);
+    };
+    update();
+    const id = window.setInterval(update, 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
-const projects = [
-  {
-    title: "Mini Lab Linux & System",
-    icon: Shield,
-    points: [
-      "Thực hành cài đặt Linux và cấu hình SSH",
-      "Quản lý user, group và phân quyền file",
-      "Chạy và quản lý service cơ bản",
-    ],
-  },
-  {
-    title: "Dự án học tập – Mạng máy tính",
-    icon: Cpu,
-    points: [
-      "Thực hành mô hình client-server",
-      "Tìm hiểu cơ chế truyền dữ liệu TCP",
-      "Củng cố nền tảng về giao tiếp mạng và luồng dữ liệu",
-    ],
-  },
-  {
-    title: "Update in the future",
-    icon: Rocket,
-    points: [
-      "Các dự án thực tế chuyên sâu hơn sẽ được cập nhật sau",
-      "Cloud / DevOps / Automation projects sẽ bổ sung trong tương lai",
-      "Case study và kết quả triển khai thực tế sẽ update in the future",
-    ],
-  },
-];
-
-const futureBlocks = [
-  "Work Experience - Update in the future",
-  "Featured Case Studies - Update in the future",
-  "Open Source Contributions - Update in the future",
-  "Professional Achievements - Update in the future",
-  "Testimonials - Update in the future",
-  "Blog / Sharing Knowledge - Update in the future",
-];
-
-const stats = [
-  { label: "Định hướng", value: "System / Cloud / DevOps" },
-  { label: "TOEIC LR", value: "890/990" },
-  { label: "TOEIC SW", value: "340/400" },
-  { label: "Học vấn", value: "VNU-UIT 2023-2027" },
-];
-
-const profileItems = [
-  { icon: User, label: "Họ tên", value: "Huỳnh Minh Hiếu" },
-  { icon: Calendar, label: "Ngày sinh", value: "31/10/2005" },
-  { icon: MapPin, label: "Khu vực", value: "Thủ Đức, TP. Hồ Chí Minh" },
-  { icon: Phone, label: "Điện thoại", value: "0854474979" },
-  { icon: Mail, label: "Email", value: "minhhieu31005@gmail.com" },
-  {
-    icon: Github,
-    label: "Mục tiêu",
-    value: "System / Cloud / DevOps Engineer",
-  },
-];
-
-const contactItems = [
-  { icon: Mail, label: "Email", value: "minhhieu31005@gmail.com" },
-  { icon: Phone, label: "Điện thoại", value: "0854474979" },
-  { icon: MapPin, label: "Địa chỉ", value: "Thủ Đức, TP. Hồ Chí Minh" },
-];
-
-function cn(...classes: Array<string | undefined | false>) {
-  return classes.filter(Boolean).join(" ");
+  return timeStr;
 }
 
-function Card({
-  className,
-  children,
-}: {
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      className={cn(
-        "rounded-[28px] border border-white/10 bg-white/[0.05] shadow-[0_20px_80px_rgba(0,0,0,0.25)] backdrop-blur-xl",
-        className,
-      )}
-    >
-      {children}
-    </div>
+export default function App() {
+  const [lang, setLang] = useState<Lang>("en");
+  const [dark, setDark] = useState(false);
+  const [activeSection, setActiveSection] = useState("overview");
+  const [filter, setFilter] = useState<ProjectFilter>("all");
+  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
+    null,
   );
-}
+  const [cvOpen, setCvOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
 
-function Badge({
-  className,
-  children,
-}: {
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full border border-white/10 px-3 py-1 text-xs font-medium tracking-wide",
-        className,
-      )}
-    >
-      {children}
-    </span>
-  );
-}
+  const localTime = useHoChiMinhClock();
 
-function Button({
-  className,
-  children,
-  href,
-  variant = "primary",
-}: {
-  className?: string;
-  children: React.ReactNode;
-  href?: string;
-  variant?: "primary" | "secondary";
-}) {
-  const base =
-    "inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition duration-300";
-  const tone =
-    variant === "primary"
-      ? "bg-white text-slate-900 hover:translate-y-[-1px] hover:shadow-[0_10px_30px_rgba(255,255,255,0.18)]"
-      : "border border-white/12 bg-white/[0.05] text-white hover:bg-white/[0.1]";
+  // Sync dark mode class on <html>
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+  }, [dark]);
 
-  if (href) {
-    return (
-      <a href={href} className={cn(base, tone, className)}>
-        {children}
-      </a>
+  // Global Cmd/Ctrl+K shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Scroll-spy for left navigation rail
+  useEffect(() => {
+    const ids = NAV_SECTIONS.map((s) => s.id);
+    const elements = ids
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]?.target.id) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      { rootMargin: "-15% 0px -65% 0px", threshold: 0 },
     );
-  }
 
-  return <button className={cn(base, tone, className)}>{children}</button>;
-}
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
-function SectionHeader({
-  eyebrow,
-  title,
-  subtitle,
-}: {
-  eyebrow: string;
-  title: string;
-  subtitle: string;
-}) {
-  return (
-    <motion.div
-      variants={fadeUp}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 0.25 }}
-      transition={{ duration: 0.7 }}
-      className="mb-10 md:mb-14"
-    >
-      <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-4 py-2 text-xs uppercase tracking-[0.24em] text-white/70">
-        <Sparkles className="h-3.5 w-3.5" />
-        {eyebrow}
-      </div>
-      <h2 className="max-w-3xl text-3xl font-semibold tracking-tight text-white md:text-5xl">
-        {title}
-      </h2>
-      <p className="mt-4 max-w-2xl text-sm leading-7 text-white/60 md:text-base">
-        {subtitle}
-      </p>
-    </motion.div>
-  );
-}
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(PROFILE.links.email);
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      window.location.href = `mailto:${PROFILE.links.email}`;
+    }
+  };
 
-function GlowOrb({ className }: { className?: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn("absolute rounded-full opacity-70 blur-3xl", className)}
-    />
-  );
-}
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      setActiveSection(id);
+    }
+  };
 
-function GridLines() {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 [background-image:linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.05)_1px,transparent_1px)] [background-size:72px_72px] [mask-image:radial-gradient(circle_at_center,black,transparent_78%)] opacity-20"
-    />
-  );
-}
+  const filteredProjects =
+    filter === "all"
+      ? PROJECTS
+      : PROJECTS.filter((project) => project.category === filter);
 
-function FloatingChip({
-  text,
-  className,
-}: {
-  text: string;
-  className?: string;
-}) {
-  return (
-    <motion.div
-      animate={{ y: [0, -10, 0] }}
-      transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
-      className={cn(
-        "absolute hidden rounded-full border border-white/12 bg-white/[0.06] px-4 py-2 text-xs text-white/80 shadow-[0_20px_50px_rgba(0,0,0,0.2)] backdrop-blur-xl lg:block",
-        className,
-      )}
-    >
-      {text}
-    </motion.div>
-  );
-}
-
-export default function PortfolioHuynhMinhHieu() {
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 120,
-    damping: 20,
-    mass: 0.2,
-  });
+  const filterTabs: { id: ProjectFilter; label: { en: string; vi: string }; count: number }[] =
+    [
+      { id: "all", label: { en: "All", vi: "Tất cả" }, count: PROJECTS.length },
+      {
+        id: "cloud",
+        label: { en: "Cloud & DevSecOps", vi: "Cloud & DevSecOps" },
+        count: PROJECTS.filter((p) => p.category === "cloud").length,
+      },
+      {
+        id: "ai",
+        label: { en: "AI & AIOps", vi: "AI & AIOps" },
+        count: PROJECTS.filter((p) => p.category === "ai").length,
+      },
+      {
+        id: "network",
+        label: { en: "Networking & Security", vi: "Mạng & Bảo mật" },
+        count: PROJECTS.filter((p) => p.category === "network").length,
+      },
+    ];
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#07111f] text-white selection:bg-cyan-300/30 selection:text-white">
-      <motion.div
-        style={{ scaleX }}
-        className="fixed left-0 right-0 top-0 z-[70] h-[3px] origin-left bg-gradient-to-r from-cyan-300 via-blue-400 to-violet-400"
-      />
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+      {/* Top Architectural Status Bar */}
+      <header className="sticky top-0 z-40 border-b border-[var(--border-rule)] bg-[var(--bg-canvas)]">
+        <div className="mx-auto flex h-11 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
+          <div className="flex items-center gap-3 font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[var(--ink-secondary)]">
+            <span className="font-semibold text-[var(--ink-primary)]">
+              HUYNH MINH HIEU
+            </span>
+            <span className="hidden text-[var(--ink-muted)] sm:inline">
+              // PORTFOLIO
+            </span>
+          </div>
 
-      <div className="fixed inset-0 -z-20 bg-[radial-gradient(circle_at_top,rgba(77,125,255,0.14),transparent_20%),radial-gradient(circle_at_20%_20%,rgba(0,198,255,0.10),transparent_25%),radial-gradient(circle_at_80%_0%,rgba(139,92,246,0.12),transparent_28%),linear-gradient(180deg,#07111f_0%,#0b1323_46%,#060c16_100%)]" />
-      <GlowOrb className="left-[-8rem] top-12 h-72 w-72 bg-cyan-400/30" />
-      <GlowOrb className="right-[-5rem] top-20 h-80 w-80 bg-violet-500/25" />
-      <GlowOrb className="bottom-20 left-1/3 h-96 w-96 bg-sky-500/15" />
-      <GridLines />
+          <div className="hidden items-center gap-2 font-mono-tech text-[11px] text-[var(--ink-muted)] md:flex">
+            <MapPin className="h-3 w-3" />
+            <span>HCMC, VN (UTC+7)</span>
+            <span className="text-[var(--border-rule)]">|</span>
+            <span className="tabular-nums text-[var(--ink-primary)]">
+              {localTime || "--:--:--"}
+            </span>
+          </div>
 
-      <header className="sticky top-0 z-50 border-b border-white/8 bg-[#07111f]/70 backdrop-blur-2xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 md:px-6 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, x: -12 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-3"
-          >
-            <div className="h-11 w-11 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.08] shadow-[0_10px_30px_rgba(34,211,238,0.18)] ring-1 ring-white/10">
-              <img
-                src={avatarHieu}
-                alt="Huỳnh Minh Hiếu"
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <div>
-              <div className="text-[11px] uppercase tracking-[0.28em] text-white/45">
-                Portfolio
-              </div>
-              <div className="text-sm font-medium tracking-wide text-white/90">
-                Huỳnh Minh Hiếu
-              </div>
-            </div>
-          </motion.div>
-
-          <nav className="hidden items-center gap-6 text-sm text-white/60 lg:flex">
-            {[
-              ["Giới thiệu", "#about"],
-              ["Kỹ năng", "#skills"],
-              ["Dự án", "#projects"],
-              ["Chứng chỉ", "#certs"],
-              ["Liên hệ", "#contact"],
-            ].map(([label, href]) => (
-              <a
-                key={label}
-                href={href}
-                className="transition hover:text-white"
+          <div className="flex items-center gap-2">
+            {/* Language Switch */}
+            <div
+              className="inline-flex border border-[var(--border-rule)] bg-[var(--bg-surface)] font-mono-tech text-[11px]"
+              role="group"
+              aria-label="Language"
+            >
+              <button
+                type="button"
+                onClick={() => setLang("en")}
+                className={`px-2 py-1 transition-colors ${
+                  lang === "en"
+                    ? "bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)]"
+                    : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                }`}
               >
-                {label}
-              </a>
-            ))}
-          </nav>
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang("vi")}
+                className={`px-2 py-1 transition-colors ${
+                  lang === "vi"
+                    ? "bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)]"
+                    : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                VI
+              </button>
+            </div>
+
+            {/* Theme Switch */}
+            <button
+              type="button"
+              onClick={() => setDark((d) => !d)}
+              className="inline-flex h-7 w-7 items-center justify-center border border-[var(--border-rule)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+              aria-label="Toggle color theme"
+              title={dark ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {dark ? (
+                <Sun className="h-3.5 w-3.5" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" />
+              )}
+            </button>
+
+            {/* Command Palette Trigger */}
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="hidden items-center gap-1.5 border border-[var(--border-rule)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono-tech text-[11px] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] sm:inline-flex"
+            >
+              <Command className="h-3 w-3" />
+              <span>K</span>
+            </button>
+          </div>
         </div>
       </header>
 
-      <main>
-        <section className="relative mx-auto max-w-7xl px-4 pb-20 pt-14 md:px-6 md:pb-28 md:pt-20 lg:px-8 lg:pt-24">
-          <FloatingChip
-            text="Linux / Networking / Cloud"
-            className="right-[7%] top-[16%]"
-          />
-          <FloatingChip
-            text="Open to Internship"
-            className="left-[58%] top-[60%]"
-          />
-
-          <div className="grid items-center gap-14 lg:grid-cols-[1.08fr_0.92fr]">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.85 }}
+      {/* Mobile Horizontal Quick-Nav Strip */}
+      <nav
+        aria-label="Mobile sections"
+        className="sticky top-11 z-30 flex overflow-x-auto border-b border-[var(--border-rule)] bg-[var(--bg-surface)] px-4 lg:hidden"
+      >
+        {NAV_SECTIONS.map((sec) => {
+          const isActive = activeSection === sec.id;
+          return (
+            <button
+              key={sec.id}
+              type="button"
+              onClick={() => scrollToSection(sec.id)}
+              className={`shrink-0 border-b-2 px-3 py-2.5 font-mono-tech text-[11px] uppercase tracking-[0.1em] transition-colors ${
+                isActive
+                  ? "border-[var(--ink-primary)] font-semibold text-[var(--ink-primary)]"
+                  : "border-transparent text-[var(--ink-muted)]"
+              }`}
             >
-              <Badge className="mb-6 bg-white/[0.06] text-cyan-100">
-                <CircleDot className="mr-2 h-3.5 w-3.5 text-cyan-300" />
-                System Administrator / IT Intern
-              </Badge>
+              {sec.index} {sec.label[lang]}
+            </button>
+          );
+        })}
+      </nav>
 
-              <div className="mb-5 flex flex-wrap gap-2">
-                <Badge className="bg-sky-400/10 text-sky-200">
-                  Based in HCMC
-                </Badge>
-                <Badge className="bg-violet-400/10 text-violet-200">
-                  Available 2026
-                </Badge>
-                <Badge className="bg-emerald-400/10 text-emerald-200">
-                  Learning Fast
-                </Badge>
+      {/* Main Swiss Two-Pane Split Grid */}
+      <div className="mx-auto grid max-w-[1440px] grid-cols-1 lg:grid-cols-12">
+        {/* LEFT STICKY RAIL */}
+        <aside className="flex flex-col justify-between border-b border-[var(--border-rule)] px-5 py-8 sm:px-8 lg:sticky lg:top-11 lg:col-span-4 lg:h-[calc(100vh-44px)] lg:overflow-y-auto lg:border-b-0 lg:border-r lg:px-10 lg:py-9">
+          <div>
+            {/* Identity Block */}
+            <div className="flex items-start gap-4">
+              <div className="h-16 w-16 shrink-0 overflow-hidden border border-[var(--border-rule)] bg-[var(--bg-subtle)]">
+                <img
+                  src={avatarHieu}
+                  alt={PROFILE.name}
+                  className="h-full w-full object-cover object-[50%_28%]"
+                />
               </div>
-
-              <h1 className="max-w-5xl text-[2.9rem] font-semibold leading-[0.98] tracking-[-0.04em] text-white md:text-[4.7rem] lg:text-[5.7rem]">
-                Hạ tầng gọn,
-                <span className="block text-white/80">giao diện sạch,</span>
-                <span className="bg-gradient-to-r from-cyan-200 via-white to-violet-200 bg-clip-text text-transparent">
-                  kỹ thuật chắc và trải nghiệm tinh tế.
-                </span>
-              </h1>
-
-              <p className="mt-7 max-w-2xl text-base leading-8 text-white/62 md:text-lg">
-                Mình là{" "}
-                <span className="font-medium text-white/90">
-                  Huỳnh Minh Hiếu
-                </span>
-                , sinh viên ngành Mạng Máy Tính và Truyền Thông Dữ Liệu tại
-                VNU-UIT. Mục tiêu ngắn hạn là hoàn thành tốt kỳ thực tập doanh
-                nghiệp và tích lũy kinh nghiệm thực tế; mục tiêu dài hạn là phát
-                triển thành{" "}
-                <span className="font-medium text-cyan-200">
-                  System / Cloud / DevOps Engineer
-                </span>
-                .
-              </p>
-
-              <div className="mt-9 flex flex-wrap gap-3">
-                <Button href="#about">
-                  Khám phá portfolio
-                  <ArrowUpRight className="h-4 w-4" />
-                </Button>
-                <Button href="#contact" variant="secondary">
-                  Liên hệ ngay
-                </Button>
-                <Button variant="secondary">
-                  <Download className="h-4 w-4" />
-                  CV update later
-                </Button>
-              </div>
-
-              <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {stats.map((item, idx) => (
-                  <motion.div
-                    key={item.label}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.12 * idx, duration: 0.5 }}
-                    className="group rounded-[24px] border border-white/8 bg-white/[0.04] p-5 backdrop-blur-xl transition hover:border-white/15 hover:bg-white/[0.06]"
-                  >
-                    <div className="text-xs uppercase tracking-[0.22em] text-white/40">
-                      {item.label}
-                    </div>
-                    <div className="mt-3 text-lg font-medium text-white/92">
-                      {item.value}
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.9 }}
-              className="relative"
-            >
-              <div className="absolute -inset-4 rounded-[34px] bg-gradient-to-br from-cyan-400/14 via-white/5 to-violet-500/14 blur-2xl" />
-
-              <Card className="relative overflow-hidden rounded-[34px] border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.09),rgba(255,255,255,0.04))] p-5">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.16),transparent_32%),linear-gradient(135deg,rgba(255,255,255,0.05),transparent_34%,transparent_62%,rgba(255,255,255,0.05))]" />
-                <div className="relative rounded-[28px] border border-white/10 bg-[#0a1323]/95 p-6 md:p-7">
-                  <div className="mb-7 flex items-center justify-between">
-                    <Badge className="bg-emerald-400/10 text-emerald-200">
-                      Available for Internship
-                    </Badge>
-                    <div className="flex gap-2">
-                      <span className="h-2.5 w-2.5 rounded-full bg-rose-300/80" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-amber-200/80" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-200/80" />
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {profileItems.map((item) => {
-                      const Icon = item.icon as LucideIcon;
-                      return (
-                        <div
-                          key={item.label}
-                          className="rounded-[22px] border border-white/8 bg-white/[0.04] p-4 transition hover:border-cyan-200/20 hover:bg-white/[0.06]"
-                        >
-                          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.06] text-cyan-200">
-                            <Icon className="h-5 w-5" />
-                          </div>
-                          <div className="text-xs uppercase tracking-[0.18em] text-white/35">
-                            {item.label}
-                          </div>
-                          <div className="mt-2 text-sm font-medium leading-6 text-white/88 md:text-[15px]">
-                            {item.value}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </Card>
-            </motion.div>
-          </div>
-
-          <motion.a
-            href="#about"
-            initial={{ opacity: 0, y: -5 }}
-            animate={{ opacity: 1, y: [0, 10, 0] }}
-            transition={{ duration: 2.2, repeat: Infinity }}
-            className="mx-auto mt-14 flex w-fit items-center gap-2 text-sm text-white/50"
-          >
-            Cuộn xuống để xem thêm <ChevronDown className="h-4 w-4" />
-          </motion.a>
-        </section>
-
-        <section
-          id="about"
-          className="mx-auto max-w-7xl px-4 py-20 md:px-6 lg:px-8 md:py-28"
-        >
-          <SectionHeader
-            eyebrow="About Me"
-            title="Huỳnh Minh Hiếu"
-            subtitle="Sinh viên ngành Mạng Máy Tính, định hướng System / Cloud / DevOps Engineer, đam mê hệ thống, mạng và công nghệ hạ tầng. Mình yêu thích cách hệ thống vận hành, cách dữ liệu đi qua mạng, và cách hạ tầng được tổ chức để đạt sự ổn định, bảo mật và hiệu suất tốt."
-          />
-
-          <div className="grid gap-6 lg:grid-cols-[1.16fr_0.84fr]">
-            <motion.div
-              variants={fadeUp}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.7 }}
-            >
-              <Card className="p-7 md:p-8">
-                <div className="mb-5 flex items-center gap-3 text-cyan-200">
-                  <Briefcase className="h-5 w-5" />
-                  <span className="text-xs uppercase tracking-[0.24em] text-white/55">
-                    Career Focus
-                  </span>
-                </div>
-                <p className="text-base leading-8 text-white/72">
-                  Là sinh viên chuyên ngành Mạng Máy Tính và Truyền Thông Dữ
-                  Liệu, mình định hướng phát triển sự nghiệp theo lộ trình từ{" "}
-                  <span className="font-medium text-white">
-                    System Administrator / IT Intern
-                  </span>{" "}
-                  đến{" "}
-                  <span className="font-medium text-white">
-                    System / Cloud / DevOps Engineer
-                  </span>
-                  . Mình yêu thích cách hệ thống vận hành, cách dữ liệu đi qua
-                  mạng, và cách hạ tầng được tổ chức để đạt sự ổn định, bảo mật
-                  và hiệu suất tốt.
+              <div className="min-w-0">
+                <h1 className="text-xl font-semibold tracking-tight text-[var(--ink-primary)]">
+                  {PROFILE.name}
+                </h1>
+                <p className="mt-0.5 text-sm text-[var(--ink-secondary)]">
+                  {PROFILE.role[lang]}
                 </p>
-                <p className="mt-4 text-base leading-8 text-white/60">
-                  Mục tiêu ngắn hạn là học nhanh trong môi trường thực tế, hoàn
-                  thành tốt kỳ thực tập doanh nghiệp và tích lũy trải nghiệm
-                  chuyên môn. Trong dài hạn, mình muốn phát triển nền tảng
-                  Linux, Cloud và automation để có thể đóng góp vào các hệ thống
-                  có quy mô và độ phức tạp cao hơn.
-                </p>
-              </Card>
-            </motion.div>
-
-            <motion.div
-              variants={fadeUp}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.75 }}
-              className="grid gap-6"
-            >
-              <Card className="bg-[linear-gradient(180deg,rgba(56,189,248,0.08),rgba(255,255,255,0.03))] p-7">
-                <div className="flex items-center gap-3 text-sky-200">
-                  <GraduationCap className="h-5 w-5" />
-                  <span className="font-medium">Học vấn</span>
+                <div className="mt-1.5 font-mono-tech text-[11px] text-[var(--ink-muted)]">
+                  @{PROFILE.handle} · VNU-UIT
                 </div>
-                <h3 className="mt-4 text-xl font-medium text-white">
-                  Đại học Công Nghệ Thông Tin – ĐHQG TP.HCM (VNU-UIT)
-                </h3>
-                <p className="mt-2 text-white/65">
-                  Ngành: Mạng Máy Tính và Truyền Thông Dữ Liệu
-                </p>
-                <p className="mt-1 text-white/45">2023 – 2027</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Badge className="bg-white/[0.06] text-white/85">
-                    Tốt nghiệp loại Giỏi (dự kiến)
-                  </Badge>
-                  {/* <Badge className="bg-white/[0.06] text-white/85">
-                    Học bổng kỳ 1 năm học 2025–2026
-                  </Badge> */}
-                </div>
-              </Card>
-
-              <Card className="bg-[linear-gradient(180deg,rgba(139,92,246,0.10),rgba(255,255,255,0.03))] p-7">
-                <div className="flex items-center gap-3 text-violet-200">
-                  <BookOpen className="h-5 w-5" />
-                  <span className="font-medium">
-                    Sở thích & Tinh thần làm việc
-                  </span>
-                </div>
-                <p className="mt-4 leading-8 text-white/65">
-                  Tìm hiểu hệ thống, công nghệ mới, học hỏi từ người khác và
-                  liên tục tự nâng cấp kỹ năng thông qua tài liệu, thực hành cá
-                  nhân và các mini lab.
-                </p>
-              </Card>
-            </motion.div>
-          </div>
-        </section>
-
-        <section
-          id="skills"
-          className="mx-auto max-w-7xl px-4 py-20 md:px-6 lg:px-8 md:py-28"
-        >
-          <SectionHeader
-            eyebrow="Core Skills"
-            title="Kỹ năng chuyên môn"
-            subtitle="Nền tảng tập trung vào Linux, hệ thống, mạng máy tính, cloud cơ bản và tư duy tự học để thích nghi nhanh với môi trường thực tế."
-          />
-
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {skillGroups.map((group, index) => {
-              const Icon = group.icon as LucideIcon;
-              return (
-                <motion.div
-                  key={group.title}
-                  variants={fadeUp}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.55, delay: index * 0.04 }}
-                >
-                  <Card className="group h-full p-7 transition duration-300 hover:-translate-y-1 hover:border-white/15 hover:bg-white/[0.06]">
-                    <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-cyan-200 transition group-hover:scale-105">
-                      <Icon className="h-6 w-6" />
-                    </div>
-                    <h3 className="text-xl font-medium text-white">
-                      {group.title}
-                    </h3>
-                    <div className="mt-5 space-y-3">
-                      {group.items.map((item) => (
-                        <div
-                          key={item}
-                          className="flex gap-3 text-sm leading-7 text-white/62"
-                        >
-                          <div className="mt-2 h-2 w-2 shrink-0 rounded-full bg-gradient-to-r from-cyan-300 to-violet-300" />
-                          <p>{item}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </Card>
-                </motion.div>
-              );
-            })}
-          </div>
-        </section>
-
-        <section
-          id="projects"
-          className="mx-auto max-w-7xl px-4 py-20 md:px-6 lg:px-8 md:py-28"
-        >
-          <SectionHeader
-            eyebrow="Projects & Practice"
-            title="Dự án & thực hành"
-            subtitle="Các hoạt động hiện tại thể hiện quá trình xây nền tảng kỹ thuật qua lab, thực hành hệ thống và định hướng phát triển chuyên sâu trong tương lai."
-          />
-
-          <div className="grid gap-6 lg:grid-cols-3">
-            {projects.map((project, index) => {
-              const Icon = project.icon as LucideIcon;
-              return (
-                <motion.div
-                  key={project.title}
-                  variants={fadeUp}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{ duration: 0.6, delay: index * 0.08 }}
-                >
-                  <Card className="h-full p-7 transition duration-300 hover:-translate-y-1 hover:border-white/15">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-white/85">
-                      <Icon className="h-6 w-6" />
-                    </div>
-                    <h3 className="mt-5 text-2xl font-medium text-white">
-                      {project.title}
-                    </h3>
-                    <div className="mt-5 space-y-3">
-                      {project.points.map((point) => (
-                        <div
-                          key={point}
-                          className="flex gap-3 text-sm leading-7 text-white/62"
-                        >
-                          <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-cyan-200" />
-                          <p>{point}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </Card>
-                </motion.div>
-              );
-            })}
-          </div>
-        </section>
-
-        <section
-          id="certs"
-          className="mx-auto max-w-7xl px-4 py-20 md:px-6 lg:px-8 md:py-28"
-        >
-          <SectionHeader
-            eyebrow="Certificates"
-            title="Chứng chỉ & thành tích"
-            subtitle="Các chứng chỉ hiện có phản ánh năng lực tiếng Anh, nền tảng cloud cơ bản và sự chuẩn bị nghiêm túc cho môi trường làm việc chuyên nghiệp."
-          />
-
-          <div className="grid gap-6 md:grid-cols-3">
-            {certificates.map((cert, index) => (
-              <motion.div
-                key={cert.title}
-                variants={fadeUp}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.55, delay: index * 0.08 }}
-              >
-                <Card className="h-full p-7 transition duration-300 hover:-translate-y-1">
-                  <div className="flex items-center justify-between">
-                    <Badge className="bg-white/[0.06] text-white/85">
-                      {cert.year}
-                    </Badge>
-                    <Award className="h-5 w-5 text-cyan-200" />
-                  </div>
-                  <h3 className="mt-6 text-xl font-medium text-white">
-                    {cert.title}
-                  </h3>
-                  <p className="mt-3 leading-7 text-white/62">{cert.score}</p>
-                </Card>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-7xl px-4 py-20 md:px-6 lg:px-8 md:py-28">
-          <SectionHeader
-            eyebrow="Future Sections"
-            title="Các mục sẽ được cập nhật thêm"
-            subtitle="Portfolio sẽ tiếp tục được bổ sung khi có thêm dự án thực tế, kinh nghiệm làm việc, case studies và các dấu ấn chuyên môn mới."
-          />
-
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {futureBlocks.map((item, index) => (
-              <motion.div
-                key={item}
-                variants={fadeUp}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.45, delay: index * 0.04 }}
-                className="rounded-[24px] border border-dashed border-white/12 bg-white/[0.03] p-5 text-white/52 backdrop-blur-md transition hover:bg-white/[0.05]"
-              >
-                {item}
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        <section
-          id="contact"
-          className="mx-auto max-w-7xl px-4 pb-24 pt-10 md:px-6 lg:px-8 lg:pb-32"
-        >
-          <motion.div
-            variants={fadeUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.7 }}
-            className="relative overflow-hidden rounded-[34px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.03))] p-8 backdrop-blur-2xl md:p-10"
-          >
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.14),transparent_28%),linear-gradient(135deg,transparent,rgba(255,255,255,0.04),transparent)]" />
-            <div className="relative grid gap-8 lg:grid-cols-[1fr_0.9fr] lg:items-center">
-              <div>
-                <Badge className="mb-4 bg-white/[0.06] text-white/78">
-                  <Sparkles className="mr-2 h-3.5 w-3.5" />
-                  Let’s build something reliable together
-                </Badge>
-                <h2 className="max-w-2xl text-3xl font-semibold tracking-tight text-white md:text-5xl">
-                  Sẵn sàng cho cơ hội thực tập
-                  <span className="block bg-gradient-to-r from-cyan-200 to-violet-200 bg-clip-text text-transparent">
-                    chuyên nghiệp và dài hạn.
-                  </span>
-                </h2>
-                <p className="mt-5 max-w-2xl text-base leading-8 text-white/62">
-                  Mình mong muốn được tham gia môi trường thực tế để học hỏi quy
-                  trình vận hành hệ thống, nâng cao kỹ năng Linux, mạng và
-                  cloud, đồng thời đóng góp bằng tinh thần chủ động và khả năng
-                  tiếp thu nhanh.
-                </p>
-              </div>
-
-              <div className="grid gap-4">
-                {contactItems.map((item) => {
-                  const Icon = item.icon as LucideIcon;
-                  return (
-                    <div
-                      key={item.label}
-                      className="rounded-[24px] border border-white/10 bg-[#0a1323]/58 p-5 backdrop-blur-xl transition hover:border-white/15 hover:bg-[#0d1728]/80"
-                    >
-                      <div className="flex items-start gap-4">
-                        <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-3 text-cyan-200">
-                          <Icon className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <div className="text-xs uppercase tracking-[0.18em] text-white/35">
-                            {item.label}
-                          </div>
-                          <div className="mt-2 font-medium text-white/88">
-                            {item.value}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
               </div>
             </div>
-          </motion.div>
-        </section>
-      </main>
+
+            {/* Availability Line */}
+            <div className="mt-5 inline-flex items-center gap-2 border border-[var(--border-rule)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono-tech text-[11px] text-[var(--ink-secondary)]">
+              <span className="h-1.5 w-1.5 bg-[var(--status-ok)]" />
+              <span>{PROFILE.availability[lang]}</span>
+            </div>
+
+            <p className="mt-4 text-sm leading-6 text-[var(--ink-secondary)]">
+              {PROFILE.tagline[lang]}
+            </p>
+
+            {/* Action Buttons */}
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setCvOpen(true)}
+                className="inline-flex items-center gap-2 bg-[var(--btn-primary-bg)] px-4 py-2 text-xs font-medium text-[var(--btn-primary-ink)] transition-colors hover:bg-[var(--btn-primary-hover)]"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                <span>{lang === "en" ? "View / Print CV" : "Xem / In CV"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="inline-flex items-center gap-2 border border-[var(--border-rule)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)]"
+              >
+                {copiedEmail ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-[var(--status-ok)]" />
+                    <span>{lang === "en" ? "Email Copied" : "Đã sao chép"}</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
+                    <span>{lang === "en" ? "Copy Email" : "Chép Email"}</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Indexed Navigation (Desktop) */}
+            <nav
+              aria-label="Page sections"
+              className="mt-9 hidden space-y-1 border-t border-[var(--border-rule)] pt-6 lg:block"
+            >
+              {NAV_SECTIONS.map((sec) => {
+                const isActive = activeSection === sec.id;
+                return (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    onClick={() => scrollToSection(sec.id)}
+                    className={`group flex w-full items-center gap-3 py-1.5 text-left transition-colors ${
+                      isActive
+                        ? "text-[var(--ink-primary)]"
+                        : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                    }`}
+                  >
+                    <span className="font-mono-tech text-[11px]">
+                      {sec.index}
+                    </span>
+                    <span
+                      className={`h-px transition-all duration-200 ${
+                        isActive
+                          ? "w-8 bg-[var(--ink-primary)]"
+                          : "w-3 bg-[var(--border-rule)] group-hover:w-6 group-hover:bg-[var(--ink-muted)]"
+                      }`}
+                    />
+                    <span
+                      className={`text-xs uppercase tracking-[0.14em] ${
+                        isActive ? "font-semibold" : "font-medium"
+                      }`}
+                    >
+                      {sec.label[lang]}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Pinned Social Links */}
+          <div className="mt-8 border-t border-[var(--border-rule)] pt-5">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--ink-secondary)]">
+              <a
+                href={PROFILE.links.github}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--ink-primary)]"
+              >
+                <Github className="h-3.5 w-3.5" />
+                <span>GitHub</span>
+              </a>
+              <a
+                href={PROFILE.links.linkedin}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--ink-primary)]"
+              >
+                <Linkedin className="h-3.5 w-3.5" />
+                <span>LinkedIn</span>
+              </a>
+              <a
+                href={`mailto:${PROFILE.links.email}`}
+                className="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--ink-primary)]"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                <span>Email</span>
+              </a>
+              <a
+                href={PROFILE.links.facebook}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--ink-primary)]"
+              >
+                <span>Facebook</span>
+                <ArrowUpRight className="h-3 w-3" />
+              </a>
+            </div>
+          </div>
+        </aside>
+
+        {/* RIGHT SCROLLABLE EDITORIAL CANVAS */}
+        <main className="lg:col-span-8">
+          {/* 01 / OVERVIEW */}
+          <section
+            id="overview"
+            className="scroll-mt-12 border-b border-[var(--border-rule)] px-5 py-10 sm:px-8 lg:px-14 lg:py-16"
+          >
+            <div className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[var(--ink-muted)]">
+              01 / {lang === "en" ? "Overview" : "Tổng quan"}
+            </div>
+
+            <h2 className="mt-5 max-w-3xl text-3xl font-semibold leading-[1.14] tracking-[-0.03em] text-[var(--ink-primary)] sm:text-4xl lg:text-[2.75rem]">
+              {lang === "en" ? (
+                <>
+                  {PROFILE.headline.enPrefix}
+                  <span className="font-serif-editorial font-normal italic text-[var(--accent)]">
+                    {PROFILE.headline.enEmphasis}
+                  </span>
+                  {PROFILE.headline.enSuffix}
+                </>
+              ) : (
+                <>
+                  {PROFILE.headline.viPrefix}
+                  <span className="font-serif-editorial font-normal italic text-[var(--accent)]">
+                    {PROFILE.headline.viEmphasis}
+                  </span>
+                  {PROFILE.headline.viSuffix}
+                </>
+              )}
+            </h2>
+
+            <div className="mt-7 max-w-2xl space-y-4 text-[15px] leading-7 text-[var(--ink-secondary)]">
+              {PROFILE.bio[lang].map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </div>
+
+            {/* Key Metrics Architectural Ledger */}
+            <div className="mt-10 grid grid-cols-1 border-l border-t border-[var(--border-rule)] sm:grid-cols-2 xl:grid-cols-4">
+              {KEY_METRICS.map((item) => (
+                <div
+                  key={item.index}
+                  className="border-b border-r border-[var(--border-rule)] bg-[var(--bg-surface)] p-4"
+                >
+                  <div className="flex items-center justify-between font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+                    <span>{item.label[lang]}</span>
+                    <span>{item.index}</span>
+                  </div>
+                  <div className="mt-2.5 text-base font-semibold tracking-tight text-[var(--ink-primary)]">
+                    {item.value}
+                  </div>
+                  <div className="mt-1 font-mono-tech text-[11px] text-[var(--ink-muted)]">
+                    {item.sub[lang]}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 02 / EXPERIENCE */}
+          <section
+            id="experience"
+            className="scroll-mt-12 border-b border-[var(--border-rule)] px-5 py-10 sm:px-8 lg:px-14 lg:py-16"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[var(--ink-muted)]">
+                02 / {lang === "en" ? "Work Experience" : "Kinh nghiệm Làm việc"}
+              </div>
+              <div className="font-mono-tech text-[11px] text-[var(--ink-muted)]">
+                {lang === "en" ? "Production Cloud & Network Ops" : "Vận hành Cloud & Mạng"}
+              </div>
+            </div>
+
+            <div className="mt-8 space-y-10">
+              {EXPERIENCES.map((exp) => (
+                <article
+                  key={exp.id}
+                  className="grid gap-5 border-t border-[var(--border-rule)] pt-7 md:grid-cols-12"
+                >
+                  <div className="md:col-span-4">
+                    <div className="font-mono-tech text-xs font-medium text-[var(--ink-primary)]">
+                      {exp.period[lang]}
+                    </div>
+                    <div className="mt-1 text-xs text-[var(--ink-muted)]">
+                      {exp.location[lang]}
+                    </div>
+                    <div className="mt-3 inline-block border border-[var(--border-rule)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono-tech text-[11px] text-[var(--ink-secondary)]">
+                      {exp.company}
+                    </div>
+                  </div>
+
+                  <div className="md:col-span-8">
+                    <h3 className="text-xl font-semibold tracking-tight text-[var(--ink-primary)]">
+                      {exp.role}{" "}
+                      <span className="font-normal text-[var(--ink-muted)]">
+                        — {exp.company}
+                      </span>
+                    </h3>
+                    <p className="mt-2 text-sm leading-6 text-[var(--ink-secondary)]">
+                      {exp.summary[lang]}
+                    </p>
+
+                    <ul className="mt-5 space-y-3">
+                      {exp.highlights[lang].map((point) => (
+                        <li
+                          key={point}
+                          className="flex items-start gap-3 text-sm leading-6 text-[var(--ink-secondary)]"
+                        >
+                          <span className="mt-2.5 h-1 w-2 shrink-0 bg-[var(--ink-primary)]" />
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="mt-6 flex flex-wrap gap-1.5">
+                      {exp.stack.map((tech) => (
+                        <span
+                          key={tech}
+                          className="border border-[var(--border-rule)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono-tech text-[11px] text-[var(--ink-secondary)]"
+                        >
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          {/* 03 / SELECTED PROJECTS */}
+          <section
+            id="projects"
+            className="scroll-mt-12 border-b border-[var(--border-rule)] px-5 py-10 sm:px-8 lg:px-14 lg:py-16"
+          >
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <div className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[var(--ink-muted)]">
+                  03 / {lang === "en" ? "Selected Projects" : "Dự án Tiêu biểu"}
+                </div>
+                <p className="mt-2 text-sm text-[var(--ink-secondary)]">
+                  {lang === "en"
+                    ? "Select any project row to inspect its architecture flow and verified experimental benchmarks."
+                    : "Nhấp vào từng dự án để xem sơ đồ kiến trúc và các chỉ số thực nghiệm đã kiểm chứng."}
+                </p>
+              </div>
+              <a
+                href={`${PROFILE.links.github}?tab=repositories`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 font-mono-tech text-xs text-[var(--ink-primary)] underline decoration-[var(--border-rule)] underline-offset-4 hover:decoration-[var(--ink-primary)]"
+              >
+                <span>
+                  {lang === "en" ? "All Repositories" : "Tất cả Repo GitHub"}
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+            </div>
+
+            {/* Category Filter Tabs */}
+            <div className="mt-6 flex flex-wrap border-b border-[var(--border-rule)]">
+              {filterTabs.map((tab) => {
+                const active = filter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setFilter(tab.id)}
+                    className={`-mb-px border-b-2 px-3.5 py-2.5 font-mono-tech text-xs transition-colors ${
+                      active
+                        ? "border-[var(--ink-primary)] font-semibold text-[var(--ink-primary)]"
+                        : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                    }`}
+                  >
+                    {tab.label[lang]}{" "}
+                    <span className="text-[10px] opacity-70">({tab.count})</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Editorial Project Index Rows */}
+            <div className="divide-y divide-[var(--border-rule)] border-b border-[var(--border-rule)]">
+              {filteredProjects.map((project) => (
+                <div
+                  key={project.id}
+                  onClick={() => setSelectedProject(project)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedProject(project);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  className="group cursor-pointer py-6 transition-colors hover:bg-[var(--bg-surface)] sm:px-4 sm:-mx-4"
+                >
+                  <div className="grid gap-3 md:grid-cols-12 md:items-start">
+                    {/* Index & Category */}
+                    <div className="flex items-center justify-between md:col-span-2 md:block">
+                      <div className="font-mono-tech text-xs text-[var(--ink-muted)]">
+                        {project.index} / {project.year}
+                      </div>
+                      <div className="font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[var(--ink-muted)] md:mt-1.5">
+                        {project.categoryLabel[lang]}
+                      </div>
+                    </div>
+
+                    {/* Title, Metric & Summary */}
+                    <div className="md:col-span-8">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-lg font-semibold tracking-tight text-[var(--ink-primary)] transition-colors group-hover:text-[var(--accent)]">
+                          {project.title}
+                        </h3>
+                        {!project.repoUrl && (
+                          <span className="inline-flex items-center gap-1 border border-[var(--border-rule)] px-1.5 py-0.5 font-mono-tech text-[10px] text-[var(--ink-muted)]">
+                            <Lock className="h-2.5 w-2.5" />
+                            <span>PRIVATE</span>
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="mt-1.5 inline-block border border-[var(--accent-border)] bg-[var(--accent-bg)] px-2 py-0.5 font-mono-tech text-[11px] font-medium text-[var(--accent)]">
+                        {project.highlightMetric[lang]}
+                      </div>
+
+                      <p className="mt-2.5 text-sm leading-6 text-[var(--ink-secondary)]">
+                        {project.summary[lang]}
+                      </p>
+
+                      <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 font-mono-tech text-[11px] text-[var(--ink-muted)]">
+                        {project.stack.slice(0, 6).map((tech) => (
+                          <span key={tech}>{tech}</span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Right CTA */}
+                    <div className="flex items-center justify-between pt-1 md:col-span-2 md:flex-col md:items-end md:gap-2">
+                      <span className="inline-flex items-center gap-1 font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-primary)]">
+                        <span>{lang === "en" ? "Specs" : "Chi tiết"}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </span>
+
+                      {project.repoUrl && (
+                        <a
+                          href={project.repoUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 font-mono-tech text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                        >
+                          <Github className="h-3 w-3" />
+                          <span>Repo</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 04 / TECHNICAL STACK */}
+          <section
+            id="stack"
+            className="scroll-mt-12 border-b border-[var(--border-rule)] px-5 py-10 sm:px-8 lg:px-14 lg:py-16"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[var(--ink-muted)]">
+                04 / {lang === "en" ? "Technical Arsenal" : "Kỹ năng & Công nghệ"}
+              </div>
+              <div className="font-mono-tech text-[11px] text-[var(--ink-muted)]">
+                {lang === "en"
+                  ? "Cloud · Security · Observability · Applied AI"
+                  : "Cloud · Bảo mật · Giám sát · AI Ứng dụng"}
+              </div>
+            </div>
+
+            <div className="mt-7 divide-y divide-[var(--border-rule)] border-y border-[var(--border-rule)]">
+              {SKILL_DOMAINS.map((group) => (
+                <div
+                  key={group.index}
+                  className="grid gap-3 py-5 md:grid-cols-12 md:items-baseline"
+                >
+                  <div className="flex items-baseline gap-3 md:col-span-4">
+                    <span className="font-mono-tech text-[11px] text-[var(--ink-muted)]">
+                      {group.index}
+                    </span>
+                    <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
+                      {group.domain[lang]}
+                    </h3>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 md:col-span-8">
+                    {group.items.map((item) => (
+                      <span
+                        key={item}
+                        className="border border-[var(--border-rule)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono-tech text-xs text-[var(--ink-secondary)]"
+                      >
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 05 / CREDENTIALS & EDUCATION */}
+          <section
+            id="credentials"
+            className="scroll-mt-12 border-b border-[var(--border-rule)] px-5 py-10 sm:px-8 lg:px-14 lg:py-16"
+          >
+            <div className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[var(--ink-muted)]">
+              05 /{" "}
+              {lang === "en"
+                ? "Certifications & Education"
+                : "Chứng chỉ & Học vấn"}
+            </div>
+
+            {/* Education Block */}
+            <div className="mt-7 border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6">
+              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-baseline">
+                <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+                  {lang === "en" ? "Education" : "Đào tạo Đại học"}
+                </div>
+                <div className="font-mono-tech text-xs text-[var(--ink-primary)]">
+                  {PROFILE.education.period[lang]}
+                </div>
+              </div>
+
+              <h3 className="mt-2.5 text-lg font-semibold tracking-tight text-[var(--ink-primary)]">
+                {PROFILE.education.school[lang]}
+              </h3>
+              <p className="mt-1 text-sm font-medium text-[var(--ink-secondary)]">
+                {PROFILE.education.degree[lang]}
+              </p>
+              <p className="mt-3 border-t border-[var(--border-rule)] pt-3 text-xs leading-6 text-[var(--ink-muted)]">
+                {PROFILE.education.note[lang]}
+              </p>
+            </div>
+
+            {/* Certifications Ledger */}
+            <div className="mt-8">
+              <div className="mb-3 flex items-center justify-between font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+                <span>
+                  {lang === "en" ? "Certification Ledger" : "Danh sách Chứng chỉ"}
+                </span>
+                <span>{CERTIFICATIONS.length} ITEMS</span>
+              </div>
+
+              <div className="divide-y divide-[var(--border-rule)] border-y border-[var(--border-rule)]">
+                {CERTIFICATIONS.map((cert) => (
+                  <div
+                    key={cert.name}
+                    className="grid gap-2 py-4 sm:grid-cols-12 sm:items-center"
+                  >
+                    <div className="sm:col-span-7">
+                      <div className="flex flex-wrap items-baseline gap-2">
+                        <span className="text-sm font-semibold text-[var(--ink-primary)]">
+                          {cert.name}
+                        </span>
+                        <span className="font-mono-tech text-xs text-[var(--ink-muted)]">
+                          ({cert.code})
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
+                        {cert.detail[lang]}
+                      </p>
+                    </div>
+
+                    <div className="font-mono-tech text-xs text-[var(--ink-muted)] sm:col-span-2">
+                      {cert.issuer}
+                    </div>
+
+                    <div className="sm:col-span-3 sm:text-right">
+                      <span
+                        className={`inline-block border px-2 py-0.5 font-mono-tech text-[10px] uppercase tracking-[0.1em] ${
+                          cert.status === "earned"
+                            ? "border-[var(--status-ok)] bg-[var(--status-ok-bg)] text-[var(--status-ok)]"
+                            : "border-[var(--status-warn)] bg-[var(--status-warn-bg)] text-[var(--status-warn)]"
+                        }`}
+                      >
+                        {cert.badgeText[lang]}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* 06 / CONTACT */}
+          <section
+            id="contact"
+            className="scroll-mt-12 px-5 py-12 sm:px-8 lg:px-14 lg:py-16"
+          >
+            <div className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[var(--ink-muted)]">
+              06 / {lang === "en" ? "Contact" : "Liên hệ"}
+            </div>
+
+            <h2 className="mt-4 max-w-2xl text-2xl font-semibold tracking-tight text-[var(--ink-primary)] sm:text-3xl">
+              {lang === "en" ? (
+                <>
+                  Open to{" "}
+                  <span className="font-serif-editorial font-normal italic text-[var(--accent)]">
+                    Cloud, DevOps & Network Engineering
+                  </span>{" "}
+                  opportunities.
+                </>
+              ) : (
+                <>
+                  Sẵn sàng trao đổi cho cơ hội{" "}
+                  <span className="font-serif-editorial font-normal italic text-[var(--accent)]">
+                    Cloud, DevOps & Network Engineer
+                  </span>
+                  .
+                </>
+              )}
+            </h2>
+
+            <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--ink-secondary)]">
+              {lang === "en"
+                ? "If you are hiring for infrastructure, platform engineering, DevSecOps, or network security teams — or want to discuss a research collaboration — reach out directly."
+                : "Nếu bạn đang tuyển dụng cho đội ngũ hạ tầng, Cloud/DevOps, DevSecOps hoặc bảo mật mạng — hoặc muốn trao đổi hợp tác nghiên cứu — hãy liên hệ trực tiếp với mình."}
+            </p>
+
+            {/* Hairline 2x2 Contact Grid */}
+            <div className="mt-8 grid grid-cols-1 border-l border-t border-[var(--border-rule)] sm:grid-cols-2">
+              <div className="flex flex-col justify-between border-b border-r border-[var(--border-rule)] bg-[var(--bg-surface)] p-5">
+                <div className="flex items-center justify-between font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Mail className="h-3.5 w-3.5" />
+                    Email
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    className="text-[var(--ink-primary)] underline decoration-[var(--border-rule)] underline-offset-4 hover:decoration-[var(--ink-primary)]"
+                  >
+                    {copiedEmail
+                      ? lang === "en"
+                        ? "Copied"
+                        : "Đã chép"
+                      : lang === "en"
+                        ? "Copy"
+                        : "Sao chép"}
+                  </button>
+                </div>
+                <a
+                  href={`mailto:${PROFILE.links.email}`}
+                  className="mt-3 text-sm font-semibold text-[var(--ink-primary)] hover:text-[var(--accent)]"
+                >
+                  {PROFILE.links.email}
+                </a>
+              </div>
+
+              <a
+                href={PROFILE.links.linkedin}
+                target="_blank"
+                rel="noreferrer"
+                className="group flex flex-col justify-between border-b border-r border-[var(--border-rule)] bg-[var(--bg-surface)] p-5 transition-colors hover:bg-[var(--bg-subtle)]"
+              >
+                <div className="flex items-center justify-between font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Linkedin className="h-3.5 w-3.5" />
+                    LinkedIn
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </div>
+                <div className="mt-3 text-sm font-semibold text-[var(--ink-primary)]">
+                  in/huỳnh-minh-hiếu-9754413a9
+                </div>
+              </a>
+
+              <a
+                href={PROFILE.links.github}
+                target="_blank"
+                rel="noreferrer"
+                className="group flex flex-col justify-between border-b border-r border-[var(--border-rule)] bg-[var(--bg-surface)] p-5 transition-colors hover:bg-[var(--bg-subtle)]"
+              >
+                <div className="flex items-center justify-between font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Github className="h-3.5 w-3.5" />
+                    GitHub
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </div>
+                <div className="mt-3 text-sm font-semibold text-[var(--ink-primary)]">
+                  github.com/{PROFILE.handle}
+                </div>
+              </a>
+
+              <a
+                href={`tel:${PROFILE.links.phone}`}
+                className="group flex flex-col justify-between border-b border-r border-[var(--border-rule)] bg-[var(--bg-surface)] p-5 transition-colors hover:bg-[var(--bg-subtle)]"
+              >
+                <div className="flex items-center justify-between font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Phone className="h-3.5 w-3.5" />
+                    {lang === "en" ? "Phone" : "Điện thoại"}
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </div>
+                <div className="mt-3 text-sm font-semibold text-[var(--ink-primary)]">
+                  {PROFILE.links.phoneDisplay}
+                </div>
+              </a>
+            </div>
+
+            {/* Minimalist Colophon Footer */}
+            <footer className="mt-12 flex flex-col justify-between gap-2 border-t border-[var(--border-rule)] pt-6 font-mono-tech text-[11px] text-[var(--ink-muted)] sm:flex-row sm:items-center">
+              <div>
+                © 2026 {PROFILE.name} — {PROFILE.location[lang]}
+              </div>
+              <div>
+                {lang === "en"
+                  ? "Synced with GitHub · Press ⌘K for quick navigation"
+                  : "Đồng bộ dữ liệu GitHub · Nhấn ⌘K để điều hướng nhanh"}
+              </div>
+            </footer>
+          </section>
+        </main>
+      </div>
+
+      {/* Overlays */}
+      <ProjectDrawer
+        project={selectedProject}
+        lang={lang}
+        onClose={() => setSelectedProject(null)}
+      />
+
+      <ResumeModal open={cvOpen} lang={lang} onClose={() => setCvOpen(false)} />
+
+      <CommandPalette
+        open={paletteOpen}
+        lang={lang}
+        dark={dark}
+        onClose={() => setPaletteOpen(false)}
+        onNavigate={scrollToSection}
+        onSelectProject={(proj) => setSelectedProject(proj)}
+        onOpenCv={() => setCvOpen(true)}
+        onCopyEmail={handleCopyEmail}
+        onToggleLang={() => setLang((prev) => (prev === "en" ? "vi" : "en"))}
+        onToggleTheme={() => setDark((prev) => !prev)}
+      />
     </div>
   );
 }
